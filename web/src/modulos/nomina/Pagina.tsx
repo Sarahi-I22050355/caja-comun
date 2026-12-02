@@ -177,7 +177,7 @@ export default function Pagina() {
         ),
       },
     ],
-    [t, tc, puede, periodo?.estado, eliminar],
+    [t, tc, puede, periodo?.estado, eliminar.mutate],
   )
 
   const columnasLayouts = useMemo<Columnas<Layout>>(

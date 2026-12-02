@@ -44,6 +44,9 @@ export function Paginacion({ pagina, onPagina }: { pagina: Paginado; onPagina: (
   )
 }
 
+// Un arreglo vacío fijo: si se creara uno nuevo en cada render, la tabla vería "datos distintos" sin parar y se quedaría en un ciclo.
+const VACIO: never[] = []
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Columnas<T> = ColumnDef<T, any>[]
 
@@ -66,7 +69,7 @@ interface Props<T> {
 
 export function DataTable<T>({ columnas, datos, etiqueta, cargando, error, onReintentar, pagina, onPagina, onFila, claseFila, vacio, virtual, alto = 520 }: Props<T>) {
   const { t } = useTranslation()
-  const tabla = useReactTable({ data: datos ?? [], columns: columnas, getCoreRowModel: getCoreRowModel() })
+  const tabla = useReactTable({ data: datos ?? VACIO, columns: columnas, getCoreRowModel: getCoreRowModel() })
   const filas = tabla.getRowModel().rows
   const contenedor = useRef<HTMLDivElement>(null)
   const virtualizador = useVirtualizer({
