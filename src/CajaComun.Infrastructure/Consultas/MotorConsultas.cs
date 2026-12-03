@@ -14,16 +14,18 @@ public static class DistribucionMotores
     public const string MariaDb = "MariaDB";
     public const string PostgreSql = "PostgreSQL";
     public const string ClickHouse = "ClickHouse";
+    public const string MySql = "MySQL";
 
     /// <summary>Prefijos de las cajas que se pasaron a otro motor; las demás se quedan en MariaDB.</summary>
     public static string MotorDe(string prefijo) => prefijo switch
     {
         "ACE" => PostgreSql,
         "TDB" => ClickHouse,
+        "LLA" => MySql,
         _ => MariaDb,
     };
 
-    public const string FiltroMariaDb = "caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))";
+    public const string FiltroMariaDb = "caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))";
 }
 
 /// <summary>
@@ -47,6 +49,8 @@ public sealed class MotorConsultas(ITrinoClient trino, IFabricaConexion conexion
             SELECT 'PostgreSQL', (SELECT count(*) FROM postgresql.public.ahorrador), (SELECT count(*) FROM postgresql.public.movimiento)
             UNION ALL
             SELECT 'ClickHouse', (SELECT count(*) FROM clickhouse.bravo.ahorrador), (SELECT count(*) FROM clickhouse.bravo.movimiento)
+            UNION ALL
+            SELECT 'MySQL', (SELECT count(*) FROM mysql.lacteos.ahorrador), (SELECT count(*) FROM mysql.lacteos.movimiento)
             """;
         try
         {
@@ -57,7 +61,7 @@ public sealed class MotorConsultas(ITrinoClient trino, IFabricaConexion conexion
             {
                 var motor = (string)f[0]!;
                 var nombres = cajas.Where(c => DistribucionMotores.MotorDe(c.Prefijo) == motor).Select(c => c.Nombre);
-                var catalogo = motor switch { DistribucionMotores.PostgreSql => "postgresql", DistribucionMotores.ClickHouse => "clickhouse", _ => "mariadb" };
+                var catalogo = motor switch { DistribucionMotores.PostgreSql => "postgresql", DistribucionMotores.ClickHouse => "clickhouse", DistribucionMotores.MySql => "mysql", _ => "mariadb" };
                 return new MotorDto(motor, catalogo, string.Join(", ", nombres), Convert.ToInt32(f[1], CultureInfo.InvariantCulture), Convert.ToInt32(f[2], CultureInfo.InvariantCulture));
             }).ToList();
             return new EstadoFederacionDto(true, null, motores, CatalogoConsultas.Definiciones);

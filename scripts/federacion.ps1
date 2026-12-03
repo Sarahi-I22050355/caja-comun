@@ -1,5 +1,6 @@
 ﻿# Parte 2: federación de consultas (Trino + MariaDB + PostgreSQL + ClickHouse). Es opcional: con el perfil demo usa unos 1.2 GB de memoria (límite de 2.5 GB entre los tres).
-#   scripts/federacion.ps1 iniciar              levanta los motores, crea el usuario de solo lectura de MariaDB y carga los datos
+#   scripts/federacion.ps1 iniciar              TODO en esta computadora: Trino, PostgreSQL, ClickHouse y MySQL (desarrollo y pruebas)
+#   scripts/federacion.ps1 distribuido [--prod] solo Trino; los motores viven en otras computadoras (docs/federacion-remota.md)
 #   scripts/federacion.ps1 cargar               vuelve a copiar las cajas desde MariaDB (hazlo después de cambiar datos)
 #   scripts/federacion.ps1 verificar [--anio N] corre las cinco consultas federadas, las compara con MariaDB y escribe
 #                                               docs/consultas-parte2-evidencia.md
@@ -26,7 +27,7 @@ function Asegurar-Claves {
     if (-not (Test-Path .env)) { throw 'No existe .env: corre primero scripts/up.ps1.' }
     $lineas = [System.Collections.Generic.List[string]](Get-Content .env)
     $cambio = $false
-    foreach ($n in 'FEDERACION_MARIADB_PASSWORD', 'FEDERACION_POSTGRES_PASSWORD', 'FEDERACION_CLICKHOUSE_PASSWORD') {
+    foreach ($n in 'FEDERACION_MARIADB_PASSWORD', 'FEDERACION_POSTGRES_PASSWORD', 'FEDERACION_CLICKHOUSE_PASSWORD', 'FEDERACION_MYSQL_PASSWORD') {
         $i = $lineas.FindIndex({ param($l) $l -match "^$n=" })
         if ($i -lt 0) { $lineas.Add("$n=$(Nueva-Clave)"); $cambio = $true }
         elseif ($lineas[$i] -match "^$n=\s*$") { $lineas[$i] = "$n=$(Nueva-Clave)"; $cambio = $true }
@@ -67,11 +68,24 @@ switch ($accion) {
         $sql = "CREATE USER IF NOT EXISTS 'federacion'@'%' IDENTIFIED BY '$clave'; ALTER USER 'federacion'@'%' IDENTIFIED BY '$clave'; GRANT SELECT ON caja_comun.* TO 'federacion'@'%'; FLUSH PRIVILEGES;"
         $sql | docker @dc exec -T mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"'
         if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el usuario de solo lectura de MariaDB.' }
-        docker @dc --profile federation up -d
+        docker @dc --profile federation --profile nodos-locales up -d
         if ($LASTEXITCODE -ne 0) { throw 'No se pudo levantar la federación.' }
         Esperar-Sano 'trino'
         Cargar
         Write-Host 'Federación lista. Verifica con: scripts/federacion.ps1 verificar'
+    }
+    'distribuido' {
+        Asegurar-Claves
+        # Los motores viven en otras computadoras: las direcciones van en .env (FEDERACION_*_HOST). Aquí solo corre Trino.
+        $archivos = @('-f', 'infra/docker-compose.yml')
+        if ($resto -contains '--prod') { $archivos += @('-f', 'infra/docker-compose.prod.yml') }
+        $dcd = @('compose', '--env-file', '.env') + $archivos
+        $clave = Valor-Env 'FEDERACION_MARIADB_PASSWORD'
+        $sql = "CREATE USER IF NOT EXISTS 'federacion'@'%' IDENTIFIED BY '$clave'; ALTER USER 'federacion'@'%' IDENTIFIED BY '$clave'; GRANT SELECT ON caja_comun.* TO 'federacion'@'%'; FLUSH PRIVILEGES;"
+        $sql | docker @dcd exec -T mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"'
+        docker @dcd --profile federation up -d
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo levantar Trino.' }
+        Write-Host 'Trino arriba. Cuando los nodos remotos estén encendidos: scripts/federacion.ps1 cargar y luego verificar'
     }
     'cargar' { Cargar }
     'verificar' {
@@ -93,6 +107,6 @@ switch ($accion) {
         }
         exit $codigo
     }
-    'detener' { docker @dc --profile federation stop trino clickhouse postgres }
-    default { Write-Host 'Uso: scripts/federacion.ps1 iniciar | cargar | verificar [--anio N] | detener'; exit 2 }
+    'detener' { docker @dc --profile federation --profile nodos-locales stop trino clickhouse postgres mysql }
+    default { Write-Host 'Uso: scripts/federacion.ps1 iniciar | distribuido [--prod] | cargar | verificar [--anio N] | detener'; exit 2 }
 }

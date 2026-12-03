@@ -4,7 +4,7 @@ const es = {
   catalogo: 'Consultas predefinidas',
   consulta: 'Consulta {{n}}',
   consultas: {
-    1: { titulo: 'Todos los ahorradores con estado y caja', detalle: 'Padrón de los tres motores con su estatus y la caja a la que pertenecen.' },
+    1: { titulo: 'Todos los ahorradores con estado y caja', detalle: 'Padrón de los cuatro motores con su estatus y la caja a la que pertenecen.' },
     2: { titulo: 'Ahorradores dados de baja', detalle: 'Quién se dio de baja, cuándo y cuántos días estuvo en la caja.' },
     3: { titulo: 'Ahorradores con su edad', detalle: 'Edad en años cumplidos a la fecha de hoy, calculada desde la fecha de nacimiento.' },
     4: { titulo: 'Ahorradores con préstamos en el año', detalle: 'Préstamos otorgados (vigentes o liquidados) en el año elegido, por ahorrador.' },
@@ -34,7 +34,7 @@ const es = {
     sqlDirecto: 'SQL directo sobre MariaDB',
   },
   noDisponibleTitulo: 'La federación no está encendida',
-  noDisponibleDetalle: 'Esta parte necesita Trino, PostgreSQL y ClickHouse, que son opcionales. Levántalos y vuelve a intentar:',
+  noDisponibleDetalle: 'Esta parte necesita Trino, PostgreSQL, ClickHouse y MySQL, que son opcionales. Levántalos y vuelve a intentar:',
   fallaTitulo: 'La federación respondió con un error',
   sinCarga: 'Los motores están arriba pero sin datos. Cárgalos con scripts/federacion.ps1 cargar.',
   columnas: {
@@ -52,7 +52,7 @@ const en: typeof es = {
   catalogo: 'Predefined queries',
   consulta: 'Query {{n}}',
   consultas: {
-    1: { titulo: 'All savers with status and fund', detalle: 'Roster from the three engines with their status and the fund they belong to.' },
+    1: { titulo: 'All savers with status and fund', detalle: 'Roster from the four engines with their status and the fund they belong to.' },
     2: { titulo: 'Discharged savers', detalle: 'Who left, when, and how many days they were in the fund.' },
     3: { titulo: 'Savers with their age', detalle: 'Age in completed years as of today, computed from the date of birth.' },
     4: { titulo: 'Savers with loans in the year', detalle: 'Loans granted (active or paid off) in the chosen year, per saver.' },
@@ -82,7 +82,7 @@ const en: typeof es = {
     sqlDirecto: 'Direct SQL on MariaDB',
   },
   noDisponibleTitulo: 'The federation is not running',
-  noDisponibleDetalle: 'This part needs Trino, PostgreSQL and ClickHouse, which are optional. Start them and try again:',
+  noDisponibleDetalle: 'This part needs Trino, PostgreSQL, ClickHouse and MySQL, which are optional. Start them and try again:',
   fallaTitulo: 'The federation answered with an error',
   sinCarga: 'The engines are up but empty. Load them with scripts/federacion.ps1 cargar.',
   columnas: {

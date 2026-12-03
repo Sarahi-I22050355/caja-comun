@@ -87,7 +87,7 @@ public sealed class VerificadorSeed(CajaComunDbContext db)
         var importeLayout = await Cuenta(
             @"SELECT COUNT(*) FROM layout_generado l WHERE l.tipo = 'SPEI' AND l.importe_total <>
               (SELECT COALESCE(SUM(d.ahorro_liquidado + d.interes_asignado), 0) FROM ciclo_distribucion d WHERE d.ciclo_id = l.ciclo_id)");
-        Caso("Layouts SPEI 2023 (uno por caja) con importe = liquidación + rendimiento", layouts == 3 && importeLayout == 0,
+        Caso("Layouts SPEI 2023 (uno por caja) con importe = liquidación + rendimiento", layouts == 4 && importeLayout == 0,
             $"{layouts} layouts, {importeLayout} con diferencia");
 
         // --- Integridad

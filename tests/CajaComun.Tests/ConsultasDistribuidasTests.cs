@@ -52,7 +52,7 @@ public class CatalogoConsultasTests
 
     [Theory]
     [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)]
-    public void La_consulta_federada_une_los_tres_motores_y_la_directa_solo_usa_MariaDB(int n)
+    public void La_consulta_federada_une_los_cuatro_motores_y_la_directa_solo_usa_MariaDB(int n)
     {
         var def = CatalogoConsultas.Buscar(n)!;
         var federada = CatalogoConsultas.Federada(def, 2024, Corte);
@@ -60,8 +60,10 @@ public class CatalogoConsultasTests
         Assert.Contains("mariadb.caja_comun.", federada);
         Assert.Contains("postgresql.public.", federada);
         Assert.Contains("clickhouse.bravo.", federada);
+        Assert.Contains("mysql.lacteos.", federada);
         Assert.DoesNotContain("postgresql", directa);
         Assert.DoesNotContain("clickhouse", directa);
+        Assert.DoesNotContain("mysql.", directa);
     }
 
     [Theory]

@@ -7,7 +7,7 @@
 -- @consulta 1
 SELECT c.nombre AS caja,
        e.nombre AS empresa,
-       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' ELSE 'MariaDB' END AS motor,
+       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' WHEN 'LLA' THEN 'MySQL' ELSE 'MariaDB' END AS motor,
        a.num_empleado,
        CONCAT(a.nombre, ' ', a.apellidos) AS ahorrador,
        a.estado,
@@ -19,7 +19,7 @@ SELECT c.nombre AS caja,
 
 -- @consulta 2
 SELECT c.nombre AS caja,
-       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' ELSE 'MariaDB' END AS motor,
+       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' WHEN 'LLA' THEN 'MySQL' ELSE 'MariaDB' END AS motor,
        a.num_empleado,
        CONCAT(a.nombre, ' ', a.apellidos) AS ahorrador,
        a.fecha_ingreso,
@@ -32,7 +32,7 @@ SELECT c.nombre AS caja,
 
 -- @consulta 3
 SELECT c.nombre AS caja,
-       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' ELSE 'MariaDB' END AS motor,
+       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' WHEN 'LLA' THEN 'MySQL' ELSE 'MariaDB' END AS motor,
        a.num_empleado,
        CONCAT(a.nombre, ' ', a.apellidos) AS ahorrador,
        a.estado,
@@ -44,7 +44,7 @@ SELECT c.nombre AS caja,
 
 -- @consulta 4
 SELECT c.nombre AS caja,
-       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' ELSE 'MariaDB' END AS motor,
+       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' WHEN 'LLA' THEN 'MySQL' ELSE 'MariaDB' END AS motor,
        a.num_empleado,
        CONCAT(a.nombre, ' ', a.apellidos) AS ahorrador,
        a.estado,
@@ -61,7 +61,7 @@ SELECT c.nombre AS caja,
 
 -- @consulta 5
 SELECT c.nombre AS caja,
-       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' ELSE 'MariaDB' END AS motor,
+       CASE c.prefijo WHEN 'ACE' THEN 'PostgreSQL' WHEN 'TDB' THEN 'ClickHouse' WHEN 'LLA' THEN 'MySQL' ELSE 'MariaDB' END AS motor,
        a.num_empleado,
        CONCAT(a.nombre, ' ', a.apellidos) AS ahorrador,
        a.estado,

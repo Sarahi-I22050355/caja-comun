@@ -77,11 +77,16 @@ services:
         condition: service_healthy
 
   # ---- Parte 2: federación (opcional) -------------------------------------------------------------------------------
-  # docker compose --env-file .env -f infra/docker-compose.yml --profile federation up -d
-  # Cada caja vive en un motor distinto y Trino los une: GIMSA en MariaDB, Aceros en PostgreSQL y Transportes en ClickHouse.
-  # Límites de memoria: Trino 1.5 GB, ClickHouse 768 MB y PostgreSQL 256 MB. Con el perfil demo en reposo usan unos 1.2 GB en total.
+  # Cada caja vive en un motor distinto y Trino los une: GIMSA en MariaDB, Aceros en PostgreSQL, Transportes en ClickHouse y
+  # Lácteos en MySQL. Hay dos formas de correrlo:
+  #   Todo en una computadora (desarrollo y pruebas):
+  #     docker compose --env-file .env -f infra/docker-compose.yml --profile federation --profile nodos-locales up -d
+  #   Distribuido (cada motor en otra computadora, unidas por una red privada): aquí solo corre Trino y las direcciones de los
+  #   nodos se ponen en .env (FEDERACION_*_HOST); ver docs/federacion-remota.md.
+  #     docker compose --env-file .env -f infra/docker-compose.yml --profile federation up -d
+  # Límites de memoria: Trino 1.5 GB, ClickHouse 768 MB, MySQL 512 MB y PostgreSQL 256 MB.
   postgres:
-    profiles: [federation]
+    profiles: [nodos-locales]
     image: postgres:17-alpine
     restart: unless-stopped
     mem_limit: 256m
@@ -99,7 +104,7 @@ services:
       retries: 10
 
   clickhouse:
-    profiles: [federation]
+    profiles: [nodos-locales]
     # ClickHouse 26.10 (fijada por huella para que la imagen no cambie sola)
     image: clickhouse/clickhouse-server@sha256:4f491abc44d9f4a1747c033c35ddd5bc385521305d85ca8251ba0824ff597035
     restart: unless-stopped
@@ -120,6 +125,26 @@ services:
       timeout: 5s
       retries: 10
 
+  mysql:
+    profiles: [nodos-locales]
+    image: mysql:8.4
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      MYSQL_DATABASE: lacteos
+      MYSQL_USER: lacteos
+      MYSQL_PASSWORD: ${FEDERACION_MYSQL_PASSWORD:-}
+      MYSQL_ROOT_PASSWORD: ${FEDERACION_MYSQL_PASSWORD:-}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./federacion/mysql/init.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
   trino:
     profiles: [federation]
     # Trino 484 (fijada por huella para que la imagen no cambie sola)
@@ -127,9 +152,20 @@ services:
     restart: unless-stopped
     mem_limit: 1536m
     environment:
+      # Dónde vive cada motor. Por omisión son los contenedores locales; en la federación distribuida se cambian por la
+      # dirección privada de cada computadora (ver docs/federacion-remota.md).
+      FEDERACION_MARIADB_HOST: ${FEDERACION_MARIADB_HOST:-mariadb}
+      FEDERACION_MARIADB_PORT: ${FEDERACION_MARIADB_PORT:-3306}
       FEDERACION_MARIADB_PASSWORD: ${FEDERACION_MARIADB_PASSWORD:-}
+      FEDERACION_POSTGRES_HOST: ${FEDERACION_POSTGRES_HOST:-postgres}
+      FEDERACION_POSTGRES_PORT: ${FEDERACION_POSTGRES_PORT:-5432}
       FEDERACION_POSTGRES_PASSWORD: ${FEDERACION_POSTGRES_PASSWORD:-}
+      FEDERACION_CLICKHOUSE_HOST: ${FEDERACION_CLICKHOUSE_HOST:-clickhouse}
+      FEDERACION_CLICKHOUSE_PORT: ${FEDERACION_CLICKHOUSE_PORT:-8123}
       FEDERACION_CLICKHOUSE_PASSWORD: ${FEDERACION_CLICKHOUSE_PASSWORD:-}
+      FEDERACION_MYSQL_HOST: ${FEDERACION_MYSQL_HOST:-mysql}
+      FEDERACION_MYSQL_PORT: ${FEDERACION_MYSQL_PORT:-3306}
+      FEDERACION_MYSQL_PASSWORD: ${FEDERACION_MYSQL_PASSWORD:-}
     ports:
       # Solo en el equipo local: sirve para el cliente `trino` y para depurar; la API entra por la red interna.
       - "127.0.0.1:${TRINO_PORT:-8081}:8080"
@@ -138,10 +174,6 @@ services:
       - ./federacion/trino/catalog:/etc/trino/catalog:ro
     depends_on:
       mariadb:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-      clickhouse:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "trino --execute 'SELECT 1' >/dev/null 2>&1"]
@@ -154,3 +186,4 @@ volumes:
   mariadb_data:
   postgres_data:
   clickhouse_data:
+  mysql_data:

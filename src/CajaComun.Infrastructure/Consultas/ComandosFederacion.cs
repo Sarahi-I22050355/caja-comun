@@ -46,7 +46,7 @@ public static class ComandosFederacion
 
     private static async Task<int> CargarAsync(IServiceProvider sp)
     {
-        Console.WriteLine("Cargando las cajas a sus motores (Trino: MariaDB -> PostgreSQL / ClickHouse)...");
+        Console.WriteLine("Cargando las cajas a sus motores (Trino: MariaDB -> PostgreSQL / ClickHouse / MySQL)...");
         foreach (var linea in await sp.GetRequiredService<ICargaFederacion>().CargarAsync())
             Console.WriteLine(linea);
         Console.WriteLine("Carga terminada.");

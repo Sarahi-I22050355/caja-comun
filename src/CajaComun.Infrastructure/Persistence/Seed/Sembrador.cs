@@ -54,6 +54,7 @@ public sealed class Sembrador(CajaComunDbContext db, PerfilSeed perfil, Func<str
             new Empresa { Nombre = "Grupo Industrial Monclova, S.A. de C.V." },
             new Empresa { Nombre = "Aceros del Norte, S.A. de C.V." },
             new Empresa { Nombre = "Transportes del Bravo, S.A. de C.V." },
+            new Empresa { Nombre = "Lácteos de la Laguna, S.A. de C.V." },
         };
         db.Empresas.AddRange(empresas);
         await db.SaveChangesAsync();
@@ -63,6 +64,7 @@ public sealed class Sembrador(CajaComunDbContext db, PerfilSeed perfil, Func<str
             (empresas[0], "Caja de Ahorro GIMSA", "GIM", 1.50m, perfil.Gimsa),
             (empresas[1], "Caja de Ahorro Aceros del Norte", "ACE", 1.25m, perfil.Aceros),
             (empresas[2], "Caja de Ahorro Transportes del Bravo", "TDB", 1.75m, perfil.Transportes),
+            (empresas[3], "Caja de Ahorro Lácteos de la Laguna", "LLA", 1.00m, perfil.Lacteos),
         };
         var i = 0;
         foreach (var d in definiciones)
@@ -97,7 +99,7 @@ public sealed class Sembrador(CajaComunDbContext db, PerfilSeed perfil, Func<str
             Frecuencia = FrecuenciaTarea.Quincenal, Hora = new TimeOnly(2, 0), Activa = true,
         });
         await db.SaveChangesAsync();
-        log.WriteLine("Catálogos listos: 3 empresas, 3 cajas, 4 usuarios, 1 tarea.");
+        log.WriteLine("Catálogos listos: 4 empresas, 4 cajas, 4 usuarios, 1 tarea.");
     }
 
     private Usuario NuevoUsuario(string nombre, string correo, RolUsuario rol, string variable, bool todas) => new()

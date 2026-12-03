@@ -1,6 +1,6 @@
 # Parte 2: consultas distribuidas
 
-El enunciado pide listar, uniendo **todos los motores de base de datos utilizados**: (1) los ahorradores con su estatus y su caja,
+El enunciado pide listar, uniendo **todos los motores de base de datos utilizados** (aquí son cuatro, en cuatro computadoras): (1) los ahorradores con su estatus y su caja,
 (2) los dados de baja, (3) los ahorradores con su edad, (4) los que tienen préstamos en un año X y (5) los que estuvieron en
 un año X con su utilidad y el balance de sus movimientos. Se resuelve con **Trino** como motor SQL distribuido.
 
@@ -14,7 +14,7 @@ un año X con su utilidad y el balance de sus movimientos. Se resuelve con **Tri
                               │                      │                      │
                        catálogo mariadb       catálogo postgresql    catálogo clickhouse
                               │                      │                      │
-                  MariaDB 11 (caja_comun)     PostgreSQL 17 (aceros)   ClickHouse 26.10 (bravo)
+                  MariaDB 11 (caja_comun)     PostgreSQL 17 (aceros)   ClickHouse 26.10 (bravo)   MySQL 8.4 (lacteos)
                   GIMSA + caja + empresa      Aceros del Norte         Transportes del Bravo
 ```
 
@@ -23,10 +23,11 @@ un año X con su utilidad y el balance de sus movimientos. Se resuelve con **Tri
 | Caja de Ahorro GIMSA | `GIM` | MariaDB | Es la caja con más ahorradores y movimientos y la que opera el sistema: se queda en la fuente de la verdad. También guarda el catálogo de cajas y empresas contra el que se unen las demás. |
 | Caja de Ahorro Aceros del Norte | `ACE` | PostgreSQL | Una empresa con un RDBMS transaccional distinto. |
 | Caja de Ahorro Transportes del Bravo | `TDB` | ClickHouse | A esa caja se le pide historial de movimientos: lectura analítica sobre una tabla que solo crece, que es lo que ClickHouse hace bien. |
+| Caja de Ahorro Lácteos de la Laguna | `LLA` | MySQL | Una cuarta empresa con su propio motor relacional, distinto de MariaDB aunque parecido. |
 
 **Qué es real y qué es simulado.** El sistema (Parte 1) escribe únicamente en MariaDB. Las cajas de Aceros y Transportes se
-**copian** a PostgreSQL y ClickHouse con un proceso de carga, para tener motores distintos con los datos reales de cada caja.
-No es replicación en vivo: hay que volver a cargar cuando cambian los datos. A PostgreSQL y ClickHouse **no se copian RFC, CLABE ni
+**copian** a PostgreSQL, ClickHouse y MySQL con un proceso de carga, para tener motores distintos con los datos reales de cada caja.
+No es replicación en vivo: hay que volver a cargar cuando cambian los datos. A los motores remotos **no se copian RFC, CLABE ni
 sueldos**, porque ninguna consulta los necesita.
 
 ## Cómo correrlo
@@ -35,7 +36,8 @@ Es opcional y no se levanta con `scripts/up`. Con el perfil demo usa unos 1.2 GB
 ClickHouse ≈ 0.1 GB, PostgreSQL ≈ 0.04 GB; los límites son 1.5 GB, 768 MB y 256 MB).
 
 ```powershell
-scripts/federacion.ps1 iniciar      # levanta Trino, PostgreSQL y ClickHouse, crea el usuario de solo lectura y carga los datos
+scripts/federacion.ps1 iniciar      # TODO en una computadora: Trino, PostgreSQL, ClickHouse y MySQL (desarrollo)
+scripts/federacion.ps1 distribuido  # solo Trino; los motores viven en otras computadoras (ver federacion-remota.md)
 scripts/federacion.ps1 verificar    # corre las 5 consultas federadas, las compara con MariaDB y escribe la evidencia
 scripts/federacion.ps1 cargar       # vuelve a copiar las cajas (después de cambiar datos)
 scripts/federacion.ps1 detener
@@ -89,7 +91,7 @@ consulta en `GET /consultas-distribuidas/{q}/equivalencia`.
 
 ## Límites
 
-- Los datos de PostgreSQL y ClickHouse son una copia: tras cambiar datos en el sistema hay que volver a ejecutar `cargar`.
+- Los datos de PostgreSQL, ClickHouse y MySQL son una copia: tras cambiar datos en el sistema hay que volver a ejecutar `cargar`.
 - Las cajas nuevas que se den de alta se quedan en MariaDB (las consultas excluyen solo `ACE` y `TDB` de esa rama). Para mover otra
   caja a un motor hay que agregar su prefijo a la distribución (`DistribucionMotores`) y a las consultas.
 - Trino no tiene autenticación: solo escucha en `127.0.0.1` del equipo y dentro de la red de compose. No lo expongas a internet.

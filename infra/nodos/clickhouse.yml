@@ -1,0 +1,33 @@
+# Nodo de la federación: ClickHouse (caja Transportes del Bravo).
+# Se corre en la computadora que hospeda este motor (no en el servidor). Pasos completos en docs/federacion-remota.md.
+#   1. Crea un archivo .env junto a la carpeta infra con:   FEDERACION_CLICKHOUSE_PASSWORD=<contraseña larga>
+#      y NODO_IP=<dirección privada (Tailscale) de esta computadora>   (así el puerto solo se ve dentro de la red privada)
+#   2. docker compose --env-file .env -f infra/nodos/clickhouse.yml up -d
+name: nodo-clickhouse
+
+services:
+  clickhouse:
+    # ClickHouse 26.10 (fijada por huella para que la imagen no cambie sola)
+    image: clickhouse/clickhouse-server@sha256:4f491abc44d9f4a1747c033c35ddd5bc385521305d85ca8251ba0824ff597035
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      CLICKHOUSE_DB: bravo
+      CLICKHOUSE_USER: bravo
+      CLICKHOUSE_PASSWORD: ${FEDERACION_CLICKHOUSE_PASSWORD:?Falta FEDERACION_CLICKHOUSE_PASSWORD en .env}
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    ports:
+      - "${NODO_IP:-127.0.0.1}:${NODO_PUERTO:-8123}:8123"
+    volumes:
+      - clickhouse_nodo:/var/lib/clickhouse
+      - ../federacion/clickhouse/init.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+      - ../federacion/clickhouse/memoria.xml:/etc/clickhouse-server/config.d/memoria.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep -q Ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  clickhouse_nodo:

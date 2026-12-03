@@ -4,7 +4,7 @@ using CajaComun.Application.Consultas;
 namespace CajaComun.Infrastructure.Consultas;
 
 /// <summary>
-/// Proceso de carga: copia de MariaDB (la fuente) a PostgreSQL y a ClickHouse los datos de las cajas que viven allí.
+/// Proceso de carga: copia de MariaDB (la fuente) a PostgreSQL, ClickHouse y MySQL los datos de las cajas que viven allí.
 /// Usa el propio Trino (INSERT ... SELECT entre catálogos), así no hace falta ningún otro cliente de base de datos.
 /// Se puede repetir: vacía las tablas de destino y las vuelve a llenar. No copia RFC, CLABE ni sueldos.
 /// </summary>
@@ -16,6 +16,7 @@ public sealed class CargaFederacion(ITrinoClient trino) : ICargaFederacion
     [
         new(DistribucionMotores.PostgreSql, "postgresql.public", "ACE"),
         new(DistribucionMotores.ClickHouse, "clickhouse.bravo", "TDB"),
+        new(DistribucionMotores.MySql, "mysql.lacteos", "LLA"),
     ];
 
     private const string Origen = "mariadb.caja_comun";

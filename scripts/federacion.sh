@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Parte 2: federación de consultas (Trino + MariaDB + PostgreSQL + ClickHouse). Es opcional: con el perfil demo usa unos 1.2 GB de memoria (límite de 2.5 GB entre los tres).
-#   scripts/federacion.sh iniciar              levanta los motores, crea el usuario de solo lectura de MariaDB y carga los datos
+#   scripts/federacion.sh iniciar              TODO en esta computadora: Trino, PostgreSQL, ClickHouse y MySQL (desarrollo y pruebas)
+#   scripts/federacion.sh distribuido [--prod] solo Trino; los motores viven en otras computadoras (docs/federacion-remota.md)
 #   scripts/federacion.sh cargar               vuelve a copiar las cajas desde MariaDB
 #   scripts/federacion.sh verificar [--anio N] compara las cinco consultas federadas con MariaDB y escribe docs/consultas-parte2-evidencia.md
 #   scripts/federacion.sh detener              apaga los tres contenedores
@@ -14,7 +15,7 @@ nueva_clave() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24; }
 
 asegurar_claves() {
     [ -f .env ] || { echo 'No existe .env: corre primero scripts/up.sh.' >&2; exit 1; }
-    for n in FEDERACION_MARIADB_PASSWORD FEDERACION_POSTGRES_PASSWORD FEDERACION_CLICKHOUSE_PASSWORD; do
+    for n in FEDERACION_MARIADB_PASSWORD FEDERACION_POSTGRES_PASSWORD FEDERACION_CLICKHOUSE_PASSWORD FEDERACION_MYSQL_PASSWORD; do
         if ! grep -q "^$n=." .env; then
             { grep -v "^$n=" .env || true; echo "$n=$(nueva_clave)"; } > .env.tmp
             mv .env.tmp .env
@@ -45,10 +46,22 @@ case "$accion" in
         pw=$(valor_env FEDERACION_MARIADB_PASSWORD)
         printf "CREATE USER IF NOT EXISTS 'federacion'@'%%' IDENTIFIED BY '%s'; ALTER USER 'federacion'@'%%' IDENTIFIED BY '%s'; GRANT SELECT ON caja_comun.* TO 'federacion'@'%%'; FLUSH PRIVILEGES;" "$pw" "$pw" \
             | "${dc[@]}" exec -T mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"'
-        "${dc[@]}" --profile federation up -d
+        "${dc[@]}" --profile federation --profile nodos-locales up -d
         esperar_sano trino
         cargar
         echo 'Federación lista. Verifica con: scripts/federacion.sh verificar'
+        ;;
+    distribuido)
+        asegurar_claves
+        # Los motores viven en otras computadoras: las direcciones van en .env (FEDERACION_*_HOST). Aquí solo corre Trino.
+        archivos=(-f infra/docker-compose.yml)
+        for a in "$@"; do [ "$a" = "--prod" ] && archivos+=(-f infra/docker-compose.prod.yml); done
+        dcd=(docker compose --env-file .env "${archivos[@]}")
+        pw=$(valor_env FEDERACION_MARIADB_PASSWORD)
+        printf "CREATE USER IF NOT EXISTS 'federacion'@'%%' IDENTIFIED BY '%s'; ALTER USER 'federacion'@'%%' IDENTIFIED BY '%s'; GRANT SELECT ON caja_comun.* TO 'federacion'@'%%'; FLUSH PRIVILEGES;" "$pw" "$pw" \
+            | "${dcd[@]}" exec -T mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD"'
+        "${dcd[@]}" --profile federation up -d
+        echo 'Trino arriba. Cuando los nodos remotos estén encendidos: scripts/federacion.sh cargar y luego verificar'
         ;;
     cargar) cargar ;;
     verificar)
@@ -72,6 +85,6 @@ case "$accion" in
         fi
         exit "$codigo"
         ;;
-    detener) "${dc[@]}" --profile federation stop trino clickhouse postgres ;;
-    *) echo 'Uso: scripts/federacion.sh iniciar | cargar | verificar [--anio N] | detener'; exit 2 ;;
+    detener) "${dc[@]}" --profile federation --profile nodos-locales stop trino clickhouse postgres mysql ;;
+    *) echo 'Uso: scripts/federacion.sh iniciar | distribuido [--prod] | cargar | verificar [--anio N] | detener'; exit 2 ;;
 esac

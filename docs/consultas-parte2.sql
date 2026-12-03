@@ -5,6 +5,7 @@
 --                                    También guarda el catálogo de cajas y empresas.
 --   postgresql.public    PostgreSQL  Caja Aceros del Norte (prefijo ACE).
 --   clickhouse.bravo     ClickHouse  Caja Transportes del Bravo (prefijo TDB).
+--   mysql.lacteos        MySQL       Caja Lácteos de la Laguna (prefijo LLA).
 -- En ClickHouse la fecha de nacimiento se guarda como texto (el conector de Trino no acepta fechas anteriores a 1970),
 -- por eso la rama de ClickHouse la convierte con CAST(fecha_nacimiento AS date).
 -- Los motores se cargan con `scripts/federacion.ps1 cargar` (ver docs/consultas-parte2.md).
@@ -23,13 +24,16 @@
 WITH ahorradores AS (
     SELECT 'MariaDB' AS motor, id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
       FROM mariadb.caja_comun.ahorrador
-     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
     UNION ALL
     SELECT 'PostgreSQL', id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
       FROM postgresql.public.ahorrador
     UNION ALL
     SELECT 'ClickHouse', id, caja_id, num_empleado, nombre, apellidos, CAST(fecha_nacimiento AS date), fecha_ingreso, fecha_baja, estado
       FROM clickhouse.bravo.ahorrador
+    UNION ALL
+    SELECT 'MySQL', id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
+      FROM mysql.lacteos.ahorrador
 )
 SELECT c.nombre AS caja,
        e.nombre AS empresa,
@@ -48,13 +52,16 @@ SELECT c.nombre AS caja,
 WITH ahorradores AS (
     SELECT 'MariaDB' AS motor, id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
       FROM mariadb.caja_comun.ahorrador
-     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
     UNION ALL
     SELECT 'PostgreSQL', id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
       FROM postgresql.public.ahorrador
     UNION ALL
     SELECT 'ClickHouse', id, caja_id, num_empleado, nombre, apellidos, CAST(fecha_nacimiento AS date), fecha_ingreso, fecha_baja, estado
       FROM clickhouse.bravo.ahorrador
+    UNION ALL
+    SELECT 'MySQL', id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
+      FROM mysql.lacteos.ahorrador
 )
 SELECT c.nombre AS caja,
        a.motor,
@@ -73,13 +80,16 @@ SELECT c.nombre AS caja,
 WITH ahorradores AS (
     SELECT 'MariaDB' AS motor, id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
       FROM mariadb.caja_comun.ahorrador
-     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
     UNION ALL
     SELECT 'PostgreSQL', id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
       FROM postgresql.public.ahorrador
     UNION ALL
     SELECT 'ClickHouse', id, caja_id, num_empleado, nombre, apellidos, CAST(fecha_nacimiento AS date), fecha_ingreso, fecha_baja, estado
       FROM clickhouse.bravo.ahorrador
+    UNION ALL
+    SELECT 'MySQL', id, caja_id, num_empleado, nombre, apellidos, fecha_nacimiento, fecha_ingreso, fecha_baja, estado
+      FROM mysql.lacteos.ahorrador
 )
 SELECT c.nombre AS caja,
        a.motor,
@@ -97,18 +107,21 @@ SELECT c.nombre AS caja,
 WITH ahorradores AS (
     SELECT 'MariaDB' AS motor, id, caja_id, num_empleado, nombre, apellidos, estado
       FROM mariadb.caja_comun.ahorrador
-     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
     UNION ALL
     SELECT 'PostgreSQL', id, caja_id, num_empleado, nombre, apellidos, estado
       FROM postgresql.public.ahorrador
     UNION ALL
     SELECT 'ClickHouse', id, caja_id, num_empleado, nombre, apellidos, estado
       FROM clickhouse.bravo.ahorrador
+    UNION ALL
+    SELECT 'MySQL', id, caja_id, num_empleado, nombre, apellidos, estado
+      FROM mysql.lacteos.ahorrador
 ),
 prestamos AS (
     SELECT ahorrador_id, monto, fecha_autorizacion
       FROM mariadb.caja_comun.prestamo
-     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
        AND estado IN ('VIGENTE', 'LIQUIDADO')
        AND fecha_autorizacion >= DATE '{{anio}}-01-01' AND fecha_autorizacion < DATE '{{anio_sig}}-01-01'
     UNION ALL
@@ -119,6 +132,11 @@ prestamos AS (
     UNION ALL
     SELECT ahorrador_id, monto, fecha_autorizacion
       FROM clickhouse.bravo.prestamo
+     WHERE estado IN ('VIGENTE', 'LIQUIDADO')
+       AND fecha_autorizacion >= DATE '{{anio}}-01-01' AND fecha_autorizacion < DATE '{{anio_sig}}-01-01'
+    UNION ALL
+    SELECT ahorrador_id, monto, fecha_autorizacion
+      FROM mysql.lacteos.prestamo
      WHERE estado IN ('VIGENTE', 'LIQUIDADO')
        AND fecha_autorizacion >= DATE '{{anio}}-01-01' AND fecha_autorizacion < DATE '{{anio_sig}}-01-01'
 )
@@ -145,18 +163,21 @@ SELECT c.nombre AS caja,
 WITH ahorradores AS (
     SELECT 'MariaDB' AS motor, id, caja_id, num_empleado, nombre, apellidos, fecha_ingreso, fecha_baja, estado
       FROM mariadb.caja_comun.ahorrador
-     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
     UNION ALL
     SELECT 'PostgreSQL', id, caja_id, num_empleado, nombre, apellidos, fecha_ingreso, fecha_baja, estado
       FROM postgresql.public.ahorrador
     UNION ALL
     SELECT 'ClickHouse', id, caja_id, num_empleado, nombre, apellidos, fecha_ingreso, fecha_baja, estado
       FROM clickhouse.bravo.ahorrador
+    UNION ALL
+    SELECT 'MySQL', id, caja_id, num_empleado, nombre, apellidos, fecha_ingreso, fecha_baja, estado
+      FROM mysql.lacteos.ahorrador
 ),
 movimientos AS (
     SELECT ahorrador_id, tipo, monto
       FROM mariadb.caja_comun.movimiento
-     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+     WHERE caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
        AND fecha >= DATE '{{anio}}-01-01' AND fecha < DATE '{{anio_sig}}-01-01'
     UNION ALL
     SELECT ahorrador_id, tipo, monto
@@ -165,6 +186,10 @@ movimientos AS (
     UNION ALL
     SELECT ahorrador_id, tipo, monto
       FROM clickhouse.bravo.movimiento
+     WHERE fecha >= DATE '{{anio}}-01-01' AND fecha < DATE '{{anio_sig}}-01-01'
+    UNION ALL
+    SELECT ahorrador_id, tipo, monto
+      FROM mysql.lacteos.movimiento
      WHERE fecha >= DATE '{{anio}}-01-01' AND fecha < DATE '{{anio_sig}}-01-01'
 ),
 resumen AS (
@@ -184,7 +209,7 @@ utilidades AS (
       FROM mariadb.caja_comun.ciclo_distribucion d
       JOIN mariadb.caja_comun.ciclo ci ON ci.id = d.ciclo_id
      WHERE ci.anio = {{anio}}
-       AND ci.caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB'))
+       AND ci.caja_id NOT IN (SELECT id FROM mariadb.caja_comun.caja WHERE prefijo IN ('ACE', 'TDB', 'LLA'))
     UNION ALL
     SELECT d.ahorrador_id, d.interes_asignado
       FROM postgresql.public.ciclo_distribucion d
@@ -194,6 +219,11 @@ utilidades AS (
     SELECT d.ahorrador_id, d.interes_asignado
       FROM clickhouse.bravo.ciclo_distribucion d
       JOIN clickhouse.bravo.ciclo ci ON ci.id = d.ciclo_id
+     WHERE ci.anio = {{anio}}
+    UNION ALL
+    SELECT d.ahorrador_id, d.interes_asignado
+      FROM mysql.lacteos.ciclo_distribucion d
+      JOIN mysql.lacteos.ciclo ci ON ci.id = d.ciclo_id
      WHERE ci.anio = {{anio}}
 )
 SELECT c.nombre AS caja,

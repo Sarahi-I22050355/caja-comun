@@ -1,0 +1,31 @@
+# Nodo de la federación: MySQL (caja Lácteos de la Laguna).
+# Se corre en la computadora que hospeda este motor (no en el servidor). Pasos completos en docs/federacion-remota.md.
+#   1. Crea un archivo .env junto a la carpeta infra con:   FEDERACION_MYSQL_PASSWORD=<contraseña larga>
+#      y NODO_IP=<dirección privada (Tailscale) de esta computadora>   (así el puerto solo se ve dentro de la red privada)
+#   2. docker compose --env-file .env -f infra/nodos/mysql.yml up -d
+name: nodo-mysql
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      MYSQL_DATABASE: lacteos
+      MYSQL_USER: lacteos
+      MYSQL_PASSWORD: ${FEDERACION_MYSQL_PASSWORD:?Falta FEDERACION_MYSQL_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${FEDERACION_MYSQL_PASSWORD}
+    ports:
+      - "${NODO_IP:-127.0.0.1}:${NODO_PUERTO:-3306}:3306"
+    volumes:
+      - mysql_nodo:/var/lib/mysql
+      - ../federacion/mysql/init.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+volumes:
+  mysql_nodo:

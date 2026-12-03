@@ -57,13 +57,13 @@ Invoke-RestMethod http://localhost:8080/api/v1/cajas -Headers @{ Authorization =
 ```
 
 ## Parte 2: consultas distribuidas (opcional)
-Cinco consultas SQL que Trino resuelve uniendo MariaDB (GIMSA), PostgreSQL (Aceros del Norte) y ClickHouse (Transportes del Bravo).
+Cinco consultas SQL que Trino resuelve uniendo **cuatro motores en cuatro computadoras**: MariaDB (GIMSA), PostgreSQL (Aceros del Norte), ClickHouse (Transportes del Bravo) y MySQL (Lácteos de la Laguna), unidas por una red privada (Tailscale).
 No se levantan con `scripts/up`: usan unos 1.2 GB más de memoria y descargan ≈2.5 GB de imágenes la primera vez.
 ```powershell
-scripts/federacion.ps1 iniciar      # levanta los tres motores, crea el usuario de solo lectura y carga los datos
+scripts/federacion.ps1 iniciar      # los cuatro motores en esta computadora (desarrollo); distribuido: docs/federacion-remota.md
 scripts/federacion.ps1 verificar    # compara las 5 consultas federadas contra MariaDB y escribe docs/consultas-parte2-evidencia.md
 ```
-En Debian: `scripts/federacion.sh`. Detalle, SQL y evidencia en [docs/consultas-parte2.md](docs/consultas-parte2.md); la pantalla es
+En Debian: `scripts/federacion.sh`. Cómo repartir los motores en computadoras distintas: [docs/federacion-remota.md](docs/federacion-remota.md). Detalle, SQL y evidencia en [docs/consultas-parte2.md](docs/consultas-parte2.md); la pantalla es
 `/consultas`.
 
 ## Pruebas
@@ -108,6 +108,7 @@ docs/     ver abajo
 | [modelo-er.md](docs/modelo-er.md), [indices.md](docs/indices.md) | Modelo de datos e índices con `EXPLAIN` |
 | [layout-nomina.md](docs/layout-nomina.md), [importacion.md](docs/importacion.md), [layout-spei.md](docs/layout-spei.md) | Archivos de nómina, importación de altas y bajas, dispersión bancaria |
 | [frontend.md](docs/frontend.md) | Estructura de la interfaz, idioma y roles |
+| [federacion-remota.md](docs/federacion-remota.md) | Los cuatro motores en cuatro computadoras, con Tailscale |
 | [consultas-parte2.md](docs/consultas-parte2.md) | Parte 2: motores, consultas, equivalencia (con [el SQL](docs/consultas-parte2.sql) y [la evidencia](docs/consultas-parte2-evidencia.md)) |
 | [rendimiento.md](docs/rendimiento.md) | Qué se hizo para el rendimiento y cómo se comprobó |
 | [seguridad.md](docs/seguridad.md) | Controles de seguridad y su revisión |

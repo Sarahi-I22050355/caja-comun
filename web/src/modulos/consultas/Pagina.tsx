@@ -35,7 +35,7 @@ function Motores({ estado }: { estado: EstadoFederacion }) {
   return (
     <section aria-label={t('motores')}>
       <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-suave">{t('motores')}</h2>
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {estado.motores.map((m) => (
           <li key={m.motor} className="rounded-tarjeta border border-borde bg-white p-4 shadow-n1">
             <div className="flex items-center gap-2 font-bold text-vino"><MdStorage className="text-primary-texto" aria-hidden />{m.motor}</div>

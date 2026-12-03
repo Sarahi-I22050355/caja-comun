@@ -1,0 +1,29 @@
+# Nodo de la federación: PostgreSQL (caja Aceros del Norte).
+# Se corre en la computadora que hospeda este motor (no en el servidor). Pasos completos en docs/federacion-remota.md.
+#   1. Crea un archivo .env junto a la carpeta infra con:   FEDERACION_POSTGRES_PASSWORD=<contraseña larga>
+#      y NODO_IP=<dirección privada (Tailscale) de esta computadora>   (así el puerto solo se ve dentro de la red privada)
+#   2. docker compose --env-file .env -f infra/nodos/postgres.yml up -d
+name: nodo-postgres
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: aceros
+      POSTGRES_USER: aceros
+      POSTGRES_PASSWORD: ${FEDERACION_POSTGRES_PASSWORD:?Falta FEDERACION_POSTGRES_PASSWORD en .env}
+    ports:
+      - "${NODO_IP:-127.0.0.1}:${NODO_PUERTO:-5432}:5432"
+    volumes:
+      - postgres_nodo:/var/lib/postgresql/data
+      - ../federacion/postgres/init.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aceros -d aceros"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_nodo:
