@@ -6,14 +6,17 @@ export interface Paso {
   detalle?: string
 }
 
-/** Indicador de pasos. Los pasos anteriores al actual aparecen completos y se pueden elegir para volver. */
-export function Stepper({ pasos, actual, onElegir }: { pasos: Paso[]; actual: number; onElegir?: (i: number) => void }) {
+/**
+ * Indicador de pasos. Los pasos anteriores al actual aparecen completos y se pueden elegir para volver.
+ * Con `libre` se puede ir a cualquier paso (un proceso ya terminado se consulta en el orden que se quiera).
+ */
+export function Stepper({ pasos, actual, onElegir, libre }: { pasos: Paso[]; actual: number; onElegir?: (i: number) => void; libre?: boolean }) {
   return (
     <ol className="flex flex-wrap items-center gap-2 sm:gap-4" aria-label="Pasos">
       {pasos.map((p, i) => {
         const hecho = i < actual
         const activo = i === actual
-        const clic = onElegir && i <= actual
+        const clic = onElegir && (libre || i <= actual)
         return (
           <li key={p.titulo} className="flex items-center gap-2 sm:gap-4" aria-current={activo ? 'step' : undefined}>
             <button

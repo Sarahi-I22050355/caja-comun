@@ -161,6 +161,7 @@ export default function Pagina() {
       <Card className="mb-6">
         <Stepper
           actual={paso}
+          libre={cerrado}
           onElegir={(i) => setPaso(i)}
           pasos={[
             { titulo: t('pasos.interes'), detalle: t('pasos.interesDetalle') },

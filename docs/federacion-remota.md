@@ -50,6 +50,11 @@ docker compose --env-file .env -f infra/nodos/postgres.yml up -d
 Con `NODO_IP` el puerto solo queda publicado en la dirección privada. Windows puede preguntar si permite la conexión: aceptar para
 redes **privadas**. Se comprueba desde el servidor: `nc -vz <dirección> <puerto>` debe decir `succeeded`.
 
+**Si el puerto ya está ocupado** (Docker responde `ports are not available`, por ejemplo con un MySQL o PostgreSQL ya instalado en
+Windows), se elige otro en el mismo `.env` con `NODO_PUERTO=<otro>` (se usó 5433 para PostgreSQL y 13306 para MySQL), y el servidor
+lo indica con `FEDERACION_<MOTOR>_PORT` (ver el apartado 3). Si cambia la dirección de Tailscale de un nodo, se actualiza `NODO_IP`, se corre
+otra vez `up -d` en el nodo, y se corrige `FEDERACION_<MOTOR>_HOST` en el servidor.
+
 Para que no falle el día de la revisión: desactivar la suspensión de la computadora, dejar **Docker Desktop** abierto (o activar "iniciar
 al arrancar") y no apagarla. Los contenedores se reinician solos (`restart: unless-stopped`).
 
@@ -64,7 +69,12 @@ FEDERACION_CLICKHOUSE_HOST=<dirección tailscale del nodo 3>
 FEDERACION_CLICKHOUSE_PASSWORD=<la misma>
 FEDERACION_MYSQL_HOST=<dirección tailscale del nodo 4>
 FEDERACION_MYSQL_PASSWORD=<la misma>
+# solo si algún nodo usa un puerto distinto del estándar (5432, 8123, 3306):
+FEDERACION_POSTGRES_PORT=5433
+FEDERACION_MYSQL_PORT=13306
 ```
+
+Trino lee estas variables al arrancar: después de cambiar el `.env`, hay que volver a correr `distribuido --prod`.
 
 Luego, con los tres nodos encendidos:
 
